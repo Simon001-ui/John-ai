@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>John AI — Votre assistant IA</title>
+  <meta name="description" content="John AI, assistant francophone créé par Simon NKA. Posez vos questions, apprenez le code et l'intelligence artificielle.">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    // Applique le thème avant l'affichage pour éviter tout flash.
+    (function () {
+      try {
+        var t = localStorage.getItem('johnai-theme');
+        if (!t) t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', t);
+      } catch (e) { /* stockage indisponible */ }
+    })();
+  </script>
+</head>
+<body>
+  <!-- Icônes SVG (aucun emoji dans l'interface) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+      <symbol id="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+      <symbol id="i-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1.1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/></symbol>
+      <symbol id="i-history" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></symbol>
+      <symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r="0.5" fill="currentColor"/></symbol>
+      <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></symbol>
+      <symbol id="i-mail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></symbol>
+      <symbol id="i-share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="M8.7 10.7l6.6-3.4M8.7 13.3l6.6 3.4"/></symbol>
+      <symbol id="i-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.9 2.9l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.2a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.9-2.9l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.2a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.9-2.9l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.2a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.9 2.9l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.2a1.7 1.7 0 0 0-1.4 1z"/></symbol>
+      <symbol id="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+      <symbol id="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></symbol>
+      <symbol id="i-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
+      <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></symbol>
+      <symbol id="i-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></symbol>
+      <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></symbol>
+      <symbol id="i-spark" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l1.8 6.2L20 10l-6.2 1.8L12 18l-1.8-6.2L4 10l6.2-1.8L12 2zM19 15l.9 3.1L23 19l-3.1.9L19 23l-.9-3.1L15 19l3.1-.9L19 15z"/></symbol>
+      <symbol id="i-code" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6l-6 6 6 6M16 6l6 6-6 6"/></symbol>
+      <symbol id="i-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V2H6.5A2.5 2.5 0 0 0 4 4.5v15z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></symbol>
+      <symbol id="i-bulb" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.4 1 2.3h6c0-.9.4-1.8 1-2.3A7 7 0 0 0 12 2z"/></symbol>
+      <symbol id="i-rocket" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 15c-1.5 1.2-2 5-2 5s3.8-.5 5-2M14 4c3-2 7-2 7-2s0 4-2 7l-7 7-5-5 7-7z"/><circle cx="15" cy="9" r="2"/></symbol>
+      <symbol id="i-github" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5C5.7.5.5 5.7.5 12c0 5.1 3.3 9.4 7.9 10.9.6.1.8-.2.8-.6v-2c-3.2.7-3.9-1.5-3.9-1.5-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.4 1 .1-.8.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.7 0-1.3.4-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.8 0C17.3 4.7 18.3 5 18.3 5c.6 1.6.2 2.8.1 3.1.7.8 1.2 1.8 1.2 3.1 0 4.4-2.7 5.4-5.3 1.6.4.4.8 1.1.8 2.2v3.2c0 .4.2.7.8.6a11.5 11.5 0 0 0 7.9-10.9C23.5 5.7 18.3.5 12 .5z"/></symbol>
+    </defs>
+  </svg>
+
+  <div class="app">
+    <div class="scrim" id="scrim" hidden></div>
+
+    <!-- Barre latérale -->
+    <aside class="sidebar" id="sidebar" aria-label="Navigation et historique">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">J</span>
+        <span class="brand-text">
+          <strong>John AI</strong>
+          <small>par Simon NKA</small>
+        </span>
+        <button class="icon-btn sidebar-close" id="sidebarClose" aria-label="Fermer le menu">
+          <svg><use href="#i-close"/></svg>
+        </button>
+      </div>
+
+      <button class="new-chat" id="newChatBtn">
+        <svg><use href="#i-plus"/></svg>
+        Nouvelle discussion
+      </button>
+
+      <p class="sidebar-label">Historique</p>
+      <nav class="conv-list" id="convList" aria-label="Conversations"></nav>
+      <p class="conv-empty" id="convEmpty">Aucune discussion pour l'instant. Posez votre première question.</p>
+
+      <nav class="sidebar-nav" aria-label="Pages">
+        <button data-view="chat" class="nav-item is-active"><svg><use href="#i-chat"/></svg>Discussion</button>
+        <button data-view="history" class="nav-item"><svg><use href="#i-history"/></svg>Historique</button>
+        <button data-view="about" class="nav-item"><svg><use href="#i-info"/></svg>À propos</button>
+        <button data-view="privacy" class="nav-item"><svg><use href="#i-shield"/></svg>Confidentialité</button>
+        <button data-view="contact" class="nav-item"><svg><use href="#i-mail"/></svg>Contact</button>
+        <button data-view="share" class="nav-item"><svg><use href="#i-share"/></svg>Partager</button>
+        <button data-view="settings" class="nav-item"><svg><use href="#i-settings"/></svg>Paramètres</button>
+      </nav>
+
+      <div class="sidebar-foot">
+        <span class="status-dot" id="statusDot" aria-hidden="true"></span>
+        <span id="statusText">Vérification de la connexion…</span>
+      </div>
+    </aside>
+
+    <!-- Zone principale -->
+    <main class="main">
+      <header class="topbar">
+        <button class="icon-btn menu-btn" id="menuBtn" aria-label="Ouvrir le menu">
+          <svg><use href="#i-menu"/></svg>
+        </button>
+        <div class="topbar-title">
+          <strong id="viewTitle">John AI</strong>
+          <small id="viewSubtitle">Votre assistant IA francophone</small>
+        </div>
+        <button class="icon-btn" id="themeBtn" aria-label="Basculer le thème clair / sombre">
+          <svg class="icon-sun"><use href="#i-sun"/></svg>
+          <svg class="icon-moon"><use href="#i-moon"/></svg>
+        </button>
+        <button class="icon-btn" id="topNewBtn" aria-label="Nouvelle discussion">
+          <svg><use href="#i-plus"/></svg>
+        </button>
+      </header>
+
+      <!-- Vue discussion -->
+      <section class="view view-chat is-active" id="view-chat">
+        <div class="setup-notice" id="setupNotice" hidden>
+          <svg><use href="#i-settings"/></svg>
+          <div>
+            <strong>John AI n'est pas encore connecté.</strong>
+            <p>Pour générer de vraies réponses, déployez le relais Google Apps Script fourni avec le projet, puis collez son URL dans les paramètres. Aucune réponse fictive ne sera affichée en attendant.</p>
+          </div>
+          <button class="btn btn-primary" id="setupBtn">Configurer</button>
+        </div>
+
+        <div class="chat-scroll" id="chatScroll">
+          <div class="chat-inner">
+            <div class="hero" id="hero">
+              <span class="hero-mark" aria-hidden="true">J</span>
+              <h1>Bonjour, je suis John AI</h1>
+              <p>Assistant francophone créé par Simon NKA. Posez une question, demandez une explication de code ou une aide pour apprendre l'intelligence artificielle.</p>
+              <div class="chips" id="chips">
+                <button class="chip" data-prompt="Explique-moi simplement ce qu'est une API, avec un exemple du quotidien.">
+                  <svg><use href="#i-bulb"/></svg>Qu'est-ce qu'une API ?
+                </button>
+                <button class="chip" data-prompt="Apprends-moi les bases de Python en 5 étapes, avec un petit exemple de code.">
+                  <svg><use href="#i-code"/></svg>Apprendre Python
+                </button>
+                <button class="chip" data-prompt="Donne-moi un plan d'étude de 7 jours pour débuter en intelligence artificielle.">
+                  <svg><use href="#i-book"/></svg>Plan d'étude IA
+                </button>
+                <button class="chip" data-prompt="Donne-moi 3 idées de projets web simples à réaliser pour progresser en développement.">
+                  <svg><use href="#i-rocket"/></svg>Idées de projets
+                </button>
+              </div>
+            </div>
+            <div class="messages" id="messages" aria-live="polite"></div>
+          </div>
+        </div>
+
+        <div class="composer-wrap">
+          <form class="composer" id="composer">
+            <textarea id="input" rows="1" placeholder="Écrivez votre message à John AI…" aria-label="Votre message"></textarea>
+            <button type="submit" class="send-btn" id="sendBtn" aria-label="Envoyer" disabled>
+              <svg><use href="#i-send"/></svg>
+            </button>
+          </form>
+          <p class="composer-hint">Entrée pour envoyer · Maj + Entrée pour aller à la ligne · John AI peut faire des erreurs, vérifiez les informations importantes.</p>
+        </div>
+      </section>
+
+      <!-- Vue historique -->
+      <section class="view view-page" id="view-history">
+        <div class="page-inner">
+          <h2>Historique des discussions</h2>
+          <p class="page-lead">Vos conversations sont enregistrées uniquement dans ce navigateur. Touchez une discussion pour la rouvrir.</p>
+          <div class="history-list" id="historyList"></div>
+          <button class="btn btn-danger" id="clearHistoryBtn">
+            <svg><use href="#i-trash"/></svg>Tout effacer
+          </button>
+        </div>
+      </section>
+
+      <!-- Vue à propos -->
+      <section class="view view-page" id="view-about">
+        <div class="page-inner">
+          <h2>À propos de John AI</h2>
+          <p class="page-lead">John AI est un assistant conversationnel francophone, conçu et développé par <strong>Simon NKA</strong>, étudiant en génie logiciel à l'Université Officielle de Mbujimayi (RDC) et créateur de la marque éducative Codes with Nexgen IA.</p>
+          <div class="cards">
+            <article class="card">
+              <svg><use href="#i-spark"/></svg>
+              <h3>Sa mission</h3>
+              <p>Rendre l'intelligence artificielle et la programmation accessibles en français, surtout aux débutants, étudiants et développeurs.</p>
+            </article>
+            <article class="card">
+              <svg><use href="#i-code"/></svg>
+              <h3>Sa technologie</h3>
+              <p>Interface web légère (HTML, CSS, JavaScript) connectée à un modèle d'IA gratuit via un relais sécurisé Google Apps Script. Aucune clé secrète n'est exposée dans le navigateur.</p>
+            </article>
+            <article class="card">
+              <svg><use href="#i-rocket"/></svg>
+              <h3>Son évolution</h3>
+              <p>Projet open source en progression : nouvelles fonctions, meilleure mémoire des conversations et version mobile sont prévues.</p>
+            </article>
+          </div>
+          <p>Code source : <a href="https://github.com/Simon001-ui/John-ai" target="_blank" rel="noopener">github.com/Simon001-ui/John-ai</a></p>
+        </div>
+      </section>
+
+      <!-- Vue confidentialité -->
+      <section class="view view-page" id="view-privacy">
+        <div class="page-inner">
+          <h2>Politique de confidentialité</h2>
+          <p class="page-lead">John AI respecte votre vie privée. Voici, en toute transparence, comment vos données sont traitées.</p>
+          <h3>Ce qui reste sur votre appareil</h3>
+          <p>Votre historique de discussions, votre thème et l'URL du relais sont enregistrés uniquement dans le stockage local de votre navigateur. Vous pouvez les effacer à tout moment depuis la page Historique ou les paramètres du navigateur.</p>
+          <h3>Ce qui est envoyé pour générer une réponse</h3>
+          <p>Quand vous envoyez un message, son texte et les derniers échanges de la discussion sont transmis au relais configuré par l'administrateur, puis au fournisseur du modèle d'IA (OpenRouter), uniquement pour produire la réponse. N'envoyez jamais de mots de passe ni d'informations sensibles dans vos messages.</p>
+          <h3>Aucun compte, aucun suivi publicitaire</h3>
+          <p>John AI ne demande pas de compte et n'intègre ni publicité ni traceur marketing.</p>
+          <h3>Contact</h3>
+          <p>Pour toute question sur vos données, écrivez à <a href="mailto:nkapierresimon@gmail.com">nkapierresimon@gmail.com</a>.</p>
+        </div>
+      </section>
+
+      <!-- Vue contact -->
+      <section class="view view-page" id="view-contact">
+        <div class="page-inner">
+          <h2>Contact</h2>
+          <p class="page-lead">Une question, une idée d'amélioration ou un partenariat ? Écrivez à Simon NKA, le créateur de John AI.</p>
+          <div class="cards">
+            <a class="card card-link" href="mailto:nkapierresimon@gmail.com">
+              <svg><use href="#i-mail"/></svg>
+              <h3>E-mail</h3>
+              <p>nkapierresimon@gmail.com</p>
+            </a>
+            <a class="card card-link" href="https://github.com/Simon001-ui/John-ai" target="_blank" rel="noopener">
+              <svg><use href="#i-github"/></svg>
+              <h3>GitHub</h3>
+              <p>Simon001-ui/John-ai — code source et suggestions</p>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <!-- Vue partager -->
+      <section class="view view-page" id="view-share">
+        <div class="page-inner">
+          <h2>Partager John AI</h2>
+          <p class="page-lead">Faites découvrir John AI à vos proches et à votre communauté.</p>
+          <div class="share-box">
+            <input type="text" id="shareUrl" readonly aria-label="Lien de John AI">
+            <button class="btn btn-primary" id="copyLinkBtn">
+              <svg><use href="#i-copy"/></svg><span>Copier le lien</span>
+            </button>
+          </div>
+          <div class="share-actions">
+            <button class="btn" id="nativeShareBtn"><svg><use href="#i-share"/></svg>Partager…</button>
+            <a class="btn" id="waShare" target="_blank" rel="noopener">WhatsApp</a>
+            <a class="btn" id="fbShare" target="_blank" rel="noopener">Facebook</a>
+            <a class="btn" id="xShare" target="_blank" rel="noopener">X</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- Vue paramètres -->
+      <section class="view view-page" id="view-settings">
+        <div class="page-inner">
+          <h2>Paramètres</h2>
+          <p class="page-lead">Connectez John AI à son relais pour générer de vraies réponses.</p>
+
+          <div class="setting-block">
+            <label for="endpointInput"><strong>URL du relais (Google Apps Script)</strong></label>
+            <p class="setting-help">Collez ici l'URL <code>/exec</code> de votre application Web Apps Script. Elle est enregistrée uniquement dans ce navigateur. La clé OpenRouter, elle, reste côté serveur dans les propriétés du script — jamais dans cette page.</p>
+            <div class="share-box">
+              <input type="url" id="endpointInput" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" spellcheck="false">
+              <button class="btn btn-primary" id="saveEndpointBtn">Enregistrer</button>
+            </div>
+            <p class="setting-state" id="endpointState"></p>
+            <button class="btn btn-ghost" id="clearEndpointBtn">Retirer l'URL enregistrée</button>
+          </div>
+
+          <div class="setting-block">
+            <strong>Thème</strong>
+            <p class="setting-help">Choisissez l'apparence de John AI sur cet appareil.</p>
+            <div class="segmented" role="group" aria-label="Thème">
+              <button data-theme-choice="light">Clair</button>
+              <button data-theme-choice="dark">Sombre</button>
+            </div>
+          </div>
+
+          <div class="setting-block">
+            <strong>À propos de cette version</strong>
+            <p class="setting-help">John AI v2 — interface entièrement repensée, responsive, avec historique local et connexion API sécurisée par relais.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

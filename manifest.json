@@ -1,0 +1,19 @@
+{
+  "background_color": "#ffffff",
+  "description": "Assistant francophone créé par Simon NKA : questions, code et intelligence artificielle.",
+  "display": "standalone",
+  "icons": [
+    {
+      "purpose": "any",
+      "sizes": "any",
+      "src": "icon.svg",
+      "type": "image/svg+xml"
+    }
+  ],
+  "lang": "fr",
+  "name": "John AI — Votre assistant IA",
+  "scope": ".",
+  "short_name": "John AI",
+  "start_url": ".",
+  "theme_color": "#0b6fd6"
+}
