@@ -1,46 +1,43 @@
-/* John AI v2 — service worker : coquille de l'application en cache,
-   pour un chargement rapide et un affichage hors ligne de l'interface.
-   Les appels API (POST vers le relais) ne sont jamais mis en cache. */
+/* John AI — service worker minimal : coquille hors ligne */
+var CACHE = "johnai-v2-1";
+var ASSETS = ["./", "./index.html", "./style.css", "./app.js", "./manifest.json", "./icon.svg"];
 
-const CACHE = "johnai-v2";
-const SHELL = [
-  ".",
-  "index.html",
-  "style.css",
-  "app.js",
-  "manifest.json",
-  "icon.svg",
-];
-
-self.addEventListener("install", (event) => {
+self.addEventListener("install", function (event) {
   event.waitUntil(
-    caches.open(CACHE).then((cache) => cache.addAll(SHELL)).then(() => self.skipWaiting())
+    caches.open(CACHE).then(function (cache) {
+      return cache.addAll(ASSETS);
+    }).then(function () { return self.skipWaiting(); })
   );
 });
 
-self.addEventListener("activate", (event) => {
+self.addEventListener("activate", function (event) {
   event.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim())
+    caches.keys().then(function (keys) {
+      return Promise.all(keys.filter(function (k) { return k !== CACHE; }).map(function (k) {
+        return caches.delete(k);
+      }));
+    }).then(function () { return self.clients.claim(); })
   );
 });
 
-self.addEventListener("fetch", (event) => {
-  const req = event.request;
-  if (req.method !== "GET") return; // les appels au relais passent directement
+self.addEventListener("fetch", function (event) {
+  var req = event.request;
+  if (req.method !== "GET") return;
+  var url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
 
   event.respondWith(
-    fetch(req)
-      .then((res) => {
-        if (res.ok && new URL(req.url).origin === self.location.origin) {
-          const copy = res.clone();
-          caches.open(CACHE).then((cache) => cache.put(req, copy));
+    caches.match(req).then(function (cached) {
+      var network = fetch(req).then(function (res) {
+        if (res && res.status === 200) {
+          var copy = res.clone();
+          caches.open(CACHE).then(function (c) { c.put(req, copy); });
         }
         return res;
-      })
-      .catch(() =>
-        caches.match(req).then((cached) => cached || caches.match("index.html"))
-      )
+      }).catch(function () {
+        return cached || caches.match("./index.html");
+      });
+      return cached || network;
+    })
   );
 });
