@@ -1,19 +1,17 @@
 {
-  "background_color": "#ffffff",
-  "description": "Assistant francophone créé par Simon NKA : questions, code et intelligence artificielle.",
-  "display": "standalone",
-  "icons": [
-    {
-      "purpose": "any",
-      "sizes": "any",
-      "src": "icon.svg",
-      "type": "image/svg+xml"
-    }
-  ],
-  "lang": "fr",
   "name": "John AI — Votre assistant IA",
-  "scope": ".",
   "short_name": "John AI",
-  "start_url": ".",
-  "theme_color": "#0b6fd6"
+  "description": "Assistant conversationnel francophone créé par Simon NKA.",
+  "lang": "fr",
+  "dir": "ltr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#eef4fb",
+  "theme_color": "#0b6fd6",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
 }
