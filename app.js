@@ -12,6 +12,10 @@
     theme: "johnai.theme.v2"
   };
 
+  // Relais John AI déployé (Google Apps Script). Sert de valeur par défaut :
+  // chaque visiteur peut la remplacer dans Paramètres.
+  var DEFAULT_RELAY = "https://script.google.com/macros/s/AKfycbxtulrVW8rbXntsNO42eArF0yvwuhQyK_3i7iGSO0D2tS1XknfOsTtqb7spoCzcGO2-Qg/exec";
+
   var VIEW_META = {
     chat: { title: "Discussion", subtitle: "Posez votre question à John AI" },
     history: { title: "Historique", subtitle: "Vos discussions enregistrées" },
@@ -75,7 +79,8 @@
     state.conversations = safeParse(localStorage.getItem(KEYS.convs), []);
     if (!Array.isArray(state.conversations)) state.conversations = [];
     state.activeId = localStorage.getItem(KEYS.active) || null;
-    state.relayUrl = localStorage.getItem(KEYS.relay) || "";
+    var savedRelay = localStorage.getItem(KEYS.relay);
+    state.relayUrl = savedRelay === null ? DEFAULT_RELAY : savedRelay;
     state.theme = localStorage.getItem(KEYS.theme) || "light";
   }
 
