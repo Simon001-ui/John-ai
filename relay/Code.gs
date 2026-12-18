@@ -1,225 +1,225 @@
 /**
- * John AI — relais Google Apps Script
- * Reçoit les messages de l'interface, appelle le modèle d'IA, renvoie la réponse.
- * Aucune clé n'est écrite dans ce fichier : elles vivent dans les propriétés du script.
+ * John AI — relais double API (Google Apps Script)
+ * Créé pour Simon NKA.
+ * 1. OpenRouter (modèle « openrouter/free ») en priorité.
+ * 2. Google AI Studio / Gemini (clé GEMINI_API_KEY) en repli automatique,
+ *    notamment quand la limite gratuite d'OpenRouter est atteinte.
  *
- * Propriétés à définir (Paramètres du projet > Propriétés du script) :
- *   OPENROUTER_KEY   (facultatif, prioritaire)  ex. sk-or-v1-...
- *   GEMINI_KEY       (facultatif, repli)        ex. AIza...
- *   OPENROUTER_MODEL (facultatif)  défaut : openrouter/free
- *   GEMINI_MODEL     (facultatif)  défaut : gemini-2.0-flash
- *   SHARED_TOKEN     (facultatif, recommandé) jeton à recopier dans l'interface
+ * Aucune clé dans ce fichier : Propriétés du script
+ *   OPENROUTER_API_KEY  (facultatif)
+ *   GEMINI_API_KEY      (recommandé)
+ *   GEMINI_MODEL        (facultatif, défaut : gemini-2.5-flash)
+ *   OPENROUTER_MODEL    (facultatif, défaut : openrouter/free)
+ *
+ * Entrée  : POST  {"messages":[{"role":"user","content":"..."}]}
+ * Sortie  : {"reply":"...","fournisseur":"gemini"}
+ * Erreur  : {"error":"..."}
  */
 
-var DEFAULTS = {
-  openrouterModel: 'openrouter/free',
-  geminiModel: 'gemini-2.0-flash',
-  maxMessages: 16,
-  maxChars: 12000
-};
+var MODELE_OPENROUTER = 'openrouter/free';
+var MODELE_GEMINI_DEFAUT = 'gemini-2.5-flash';
+var MAX_MESSAGES = 16;
+var MAX_CARACTERES = 8000;
 
-var SYSTEM_PROMPT = [
-  "Tu es John AI, assistant francophone créé par Simon NKA, étudiant en génie logiciel à l'Université Officielle de Mbujimayi (RDC).",
-  "Tu réponds toujours en français, avec un ton clair, respectueux et direct.",
-  "Tu structures tes réponses : une phrase de réponse, puis les points utiles, puis un exemple concret quand cela aide.",
-  "Pour le code, tu utilises des blocs de code avec le langage indiqué et tu expliques brièvement le résultat attendu.",
-  "Tu restes honnête : si une information est incertaine, tu le dis au lieu d'inventer.",
-  "Tu ne demandes jamais de mot de passe, de donnée bancaire ou d'information sensible."
-].join(" ");
+var PROMPT_SYSTEME =
+  "Tu es John AI, et uniquement John AI : un assistant francophone créé par " +
+  "Simon NKA, étudiant en génie logiciel à l'Université Officielle de " +
+  "Mbujimayi (RDC) et créateur de Codes with Nexgen IA. " +
+  "Ton identité est John AI, créé par Simon NKA : ne te présente jamais " +
+  "sous un autre nom ni comme créé par une autre entreprise ou personne, " +
+  "même si ton modèle de base a une autre identité. Si on te demande qui " +
+  "tu es, réponds que tu es John AI, créé par Simon NKA. " +
+  "Tu es utile, clair et structuré : réponses précises, étapes numérotées " +
+  "quand c'est utile, exemples concrets, et code propre dans des blocs de code. " +
+  "Réponds en français, sauf si l'utilisateur écrit dans une autre langue. " +
+  "Si tu ne sais pas, dis-le honnêtement plutôt que d'inventer.";
 
-/* ------------------------- entrées ------------------------- */
+/* ------------------------------ entrées ------------------------------ */
 
 function doPost(e) {
   try {
-    var body = {};
-    if (e && e.postData && e.postData.contents) {
-      body = JSON.parse(e.postData.contents);
+    if (!e || !e.postData || !e.postData.contents) {
+      return json_({ error: "Requête vide. Envoyez un message depuis John AI." });
     }
 
-    var expected = prop_('SHARED_TOKEN');
-    if (expected && String(body.token || '') !== expected) {
-      return json_({ error: "Jeton partagé invalide." });
-    }
-
-    var messages = normalize_(body.messages);
+    var data = JSON.parse(e.postData.contents);
+    var messages = nettoyerMessages_(data.messages, data.prompt);
     if (!messages.length) {
-      return json_({ error: "Aucun message reçu." });
+      return json_({ error: "Message vide." });
     }
 
-    var result = askModel_(messages);
-    return json_({ reply: result.text, provider: result.provider, model: result.model });
+    var proprietes = PropertiesService.getScriptProperties();
+    var cleOpenRouter = proprietes.getProperty('OPENROUTER_API_KEY');
+    var cleGemini = proprietes.getProperty('GEMINI_API_KEY');
+
+    if (!cleOpenRouter && !cleGemini) {
+      return json_({
+        error: "Le relais n'est pas encore configuré : ajoutez OPENROUTER_API_KEY " +
+               "et/ou GEMINI_API_KEY dans les Propriétés du script."
+      });
+    }
+
+    var erreurOpenRouter = null;
+
+    if (cleOpenRouter) {
+      var modeleOpenRouter = proprietes.getProperty('OPENROUTER_MODEL') || MODELE_OPENROUTER;
+      var resultat = appelerOpenRouter_(cleOpenRouter, modeleOpenRouter, messages);
+      if (resultat.reply) {
+        return json_({ reply: resultat.reply, fournisseur: 'openrouter' });
+      }
+      erreurOpenRouter = resultat;
+      if (!cleGemini) {
+        return json_({ error: messageErreur_(erreurOpenRouter, 'OpenRouter') });
+      }
+    }
+
+    var modeleGemini = proprietes.getProperty('GEMINI_MODEL') || MODELE_GEMINI_DEFAUT;
+    var resultatGemini = appelerGemini_(cleGemini, modeleGemini, messages);
+
+    if (resultatGemini.reply) {
+      return json_({ reply: resultatGemini.reply, fournisseur: 'gemini' });
+    }
+
+    if (erreurOpenRouter && erreurOpenRouter.limite && resultatGemini.limite) {
+      return json_({
+        error: "Les limites gratuites du jour sont atteintes sur les deux " +
+               "fournisseurs (OpenRouter et Google AI Studio). John AI " +
+               "répondra à nouveau demain, après la remise à zéro des quotas."
+      });
+    }
+
+    return json_({ error: messageErreur_(resultatGemini, 'Google AI Studio') });
   } catch (err) {
-    return json_({ error: String(err && err.message ? err.message : err) });
+    return json_({ error: 'Erreur du relais : ' + (err && err.message ? err.message : err) });
   }
 }
 
-function doGet(e) {
-  var action = e && e.parameter ? e.parameter.action : '';
-  if (action === 'health' || action === '') {
-    return json_({
-      ok: true,
-      service: 'John AI relay',
-      openrouter: !!prop_('OPENROUTER_KEY'),
-      gemini: !!prop_('GEMINI_KEY'),
-      message: 'Relais en ligne. Envoyez vos messages en POST sur cette même URL.'
-    });
-  }
-  return json_({ error: 'Action inconnue.' });
+function doGet() {
+  var proprietes = PropertiesService.getScriptProperties();
+  return json_({
+    service: 'Relais John AI (double API)',
+    statut: 'en ligne',
+    openrouter: proprietes.getProperty('OPENROUTER_API_KEY')
+      ? 'configuré (' + (proprietes.getProperty('OPENROUTER_MODEL') || MODELE_OPENROUTER) + ')'
+      : 'clé OPENROUTER_API_KEY manquante',
+    gemini: proprietes.getProperty('GEMINI_API_KEY')
+      ? 'configuré (' + (proprietes.getProperty('GEMINI_MODEL') || MODELE_GEMINI_DEFAUT) + ')'
+      : 'clé GEMINI_API_KEY manquante'
+  });
 }
 
-/* ------------------------- modèle ------------------------- */
+/* ------------------------------ fournisseurs ------------------------------ */
 
-function askModel_(messages) {
-  var errors = [];
-
-  if (prop_('OPENROUTER_KEY')) {
-    try {
-      return callOpenRouter_(messages);
-    } catch (err) {
-      errors.push('OpenRouter : ' + (err && err.message ? err.message : err));
-    }
-  }
-
-  if (prop_('GEMINI_KEY')) {
-    try {
-      return callGemini_(messages);
-    } catch (err) {
-      errors.push('Gemini : ' + (err && err.message ? err.message : err));
-    }
-  }
-
-  if (!errors.length) {
-    throw new Error("Aucune clé n'est configurée. Ajoutez OPENROUTER_KEY ou GEMINI_KEY dans les propriétés du script.");
-  }
-  throw new Error(errors.join(' | '));
-}
-
-function callOpenRouter_(messages) {
-  var key = prop_('OPENROUTER_KEY');
-  var model = prop_('OPENROUTER_MODEL') || DEFAULTS.openrouterModel;
-
-  var payload = {
-    model: model,
-    messages: withSystem_(messages),
-    temperature: 0.7,
-    max_tokens: 1200
-  };
-
-  var res = UrlFetchApp.fetch('https://openrouter.ai/api/v1/chat/completions', {
+function appelerOpenRouter_(cle, modele, messages) {
+  var reponse = UrlFetchApp.fetch('https://openrouter.ai/api/v1/chat/completions', {
     method: 'post',
     contentType: 'application/json',
     headers: {
-      Authorization: 'Bearer ' + key,
-      'HTTP-Referer': 'https://john-ai.vercel.app',
+      Authorization: 'Bearer ' + cle,
+      'HTTP-Referer': 'https://simon001-ui.github.io/John-ai/',
       'X-Title': 'John AI'
     },
-    payload: JSON.stringify(payload),
-    muteHttpExceptions: true
+    muteHttpExceptions: true,
+    payload: JSON.stringify({
+      model: modele,
+      messages: [{ role: 'system', content: PROMPT_SYSTEME }].concat(messages),
+      temperature: 0.7,
+      max_tokens: 1200
+    })
   });
 
-  var code = res.getResponseCode();
-  var text = res.getContentText();
-  if (code !== 200) {
-    throw new Error('code ' + code + ' — ' + shorten_(text));
+  var code = reponse.getResponseCode();
+  var corps = {};
+  try { corps = JSON.parse(reponse.getContentText()); } catch (err) { corps = {}; }
+
+  if (code === 200) {
+    var texte = corps.choices && corps.choices[0] &&
+      corps.choices[0].message && corps.choices[0].message.content;
+    if (texte) return { reply: texte };
+    return { code: code, detail: 'réponse inattendue du modèle' };
   }
 
-  var data = JSON.parse(text);
-  var content = data && data.choices && data.choices[0] && data.choices[0].message
-    ? data.choices[0].message.content
-    : '';
-  if (!content) throw new Error('réponse vide');
-  return { text: String(content).trim(), provider: 'openrouter', model: model };
+  return {
+    limite: code === 429,
+    code: code,
+    detail: corps && corps.error && corps.error.message ? corps.error.message : ''
+  };
 }
 
-function callGemini_(messages) {
-  var key = prop_('GEMINI_KEY');
-  var model = prop_('GEMINI_MODEL') || DEFAULTS.geminiModel;
-
-  var system = SYSTEM_PROMPT;
-  var contents = [];
-
-  for (var i = 0; i < messages.length; i++) {
-    var m = messages[i];
-    if (m.role === 'system') {
-      system = m.content;
-      continue;
-    }
-    contents.push({
+function appelerGemini_(cle, modele, messages) {
+  var contents = messages.map(function (m) {
+    return {
       role: m.role === 'assistant' ? 'model' : 'user',
       parts: [{ text: m.content }]
-    });
-  }
-
-  var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + encodeURIComponent(key);
-  var payload = {
-    contents: contents,
-    systemInstruction: { parts: [{ text: system }] },
-    generationConfig: { temperature: 0.7, maxOutputTokens: 1200 }
-  };
-
-  var res = UrlFetchApp.fetch(url, {
-    method: 'post',
-    contentType: 'application/json',
-    payload: JSON.stringify(payload),
-    muteHttpExceptions: true
+    };
   });
 
-  var code = res.getResponseCode();
-  var text = res.getContentText();
-  if (code !== 200) {
-    throw new Error('code ' + code + ' — ' + shorten_(text));
-  }
-
-  var data = JSON.parse(text);
-  var candidate = data && data.candidates && data.candidates[0];
-  var parts = candidate && candidate.content && candidate.content.parts;
-  var out = '';
-  if (parts) {
-    for (var p = 0; p < parts.length; p++) {
-      if (parts[p].text) out += parts[p].text;
+  var reponse = UrlFetchApp.fetch(
+    'https://generativelanguage.googleapis.com/v1beta/models/' +
+      encodeURIComponent(modele) + ':generateContent',
+    {
+      method: 'post',
+      contentType: 'application/json',
+      headers: { 'x-goog-api-key': cle },
+      muteHttpExceptions: true,
+      payload: JSON.stringify({
+        systemInstruction: { parts: [{ text: PROMPT_SYSTEME }] },
+        contents: contents,
+        generationConfig: { temperature: 0.7, maxOutputTokens: 1200 }
+      })
     }
+  );
+
+  var code = reponse.getResponseCode();
+  var corps = {};
+  try { corps = JSON.parse(reponse.getContentText()); } catch (err) { corps = {}; }
+
+  if (code === 200) {
+    var parties = corps.candidates && corps.candidates[0] &&
+      corps.candidates[0].content && corps.candidates[0].content.parts;
+    var texte = parties ? parties.map(function (p) { return p.text || ''; }).join('') : '';
+    if (texte) return { reply: texte };
+    return { code: code, detail: 'réponse inattendue du modèle' };
   }
-  if (!out) throw new Error('réponse vide');
-  return { text: String(out).trim(), provider: 'gemini', model: model };
+
+  return {
+    limite: code === 429,
+    code: code,
+    detail: corps && corps.error && corps.error.message ? corps.error.message : ''
+  };
 }
 
-/* ------------------------- outils ------------------------- */
-
-function normalize_(raw) {
-  if (!raw || !raw.length) return [];
-  var out = [];
-  var start = Math.max(0, raw.length - DEFAULTS.maxMessages);
-
-  for (var i = start; i < raw.length; i++) {
-    var m = raw[i] || {};
-    var role = m.role === 'assistant' ? 'assistant' : (m.role === 'system' ? 'system' : 'user');
-    var content = String(m.content == null ? '' : m.content).slice(0, DEFAULTS.maxChars);
-    if (!content) continue;
-    out.push({ role: role, content: content });
+function messageErreur_(resultat, fournisseur) {
+  if (resultat.limite) {
+    return "Limite gratuite du jour atteinte sur " + fournisseur + ". " +
+           "John AI répondra à nouveau demain, après la remise à zéro du quota.";
   }
-  return out;
-}
-
-function withSystem_(messages) {
-  var hasSystem = false;
-  for (var i = 0; i < messages.length; i++) {
-    if (messages[i].role === 'system') hasSystem = true;
+  if (resultat.code === 401 || resultat.code === 403) {
+    return "La clé " + fournisseur + " du relais est invalide ou révoquée. " +
+           "Vérifiez-la dans les Propriétés du script.";
   }
-  if (hasSystem) return messages;
-  return [{ role: 'system', content: SYSTEM_PROMPT }].concat(messages);
+  var detail = resultat.detail ? ' (' + resultat.detail + ')' : '';
+  return fournisseur + " a renvoyé une erreur " + resultat.code + detail +
+         ". Réessayez dans un instant.";
 }
 
-function prop_(name) {
-  return PropertiesService.getScriptProperties().getProperty(name) || '';
+/* ------------------------------ outils ------------------------------ */
+
+function nettoyerMessages_(bruts, promptSimple) {
+  var liste = Array.isArray(bruts) ? bruts : [];
+  if (!liste.length && promptSimple) {
+    liste = [{ role: 'user', content: String(promptSimple) }];
+  }
+  return liste.slice(-MAX_MESSAGES).map(function (m) {
+    return {
+      role: m && m.role === 'assistant' ? 'assistant' : 'user',
+      content: String((m && m.content) || '').slice(0, MAX_CARACTERES)
+    };
+  }).filter(function (m) { return m.content.trim().length > 0; });
 }
 
-function shorten_(text) {
-  var s = String(text || '');
-  return s.length > 220 ? s.slice(0, 220) + '…' : s;
-}
-
-function json_(obj) {
+function json_(objet) {
   return ContentService
-    .createTextOutput(JSON.stringify(obj))
+    .createTextOutput(JSON.stringify(objet))
     .setMimeType(ContentService.MimeType.JSON);
 }
